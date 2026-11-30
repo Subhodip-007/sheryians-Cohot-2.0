@@ -38,4 +38,11 @@ setup all three model
 
 
 # something new to learn 
-- grap.ai.service.ts
+install langraph 
+- graph.ai.service.ts
+- we will user zod for data format
+
+
+we will have 
+TWO NODE solution node and judge node 
+
