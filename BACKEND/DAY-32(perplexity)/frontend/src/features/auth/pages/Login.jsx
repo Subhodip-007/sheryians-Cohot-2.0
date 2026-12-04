@@ -8,7 +8,7 @@ const Login = () => {
   const user = useSelector(state=>state.auth.user)
   const loading = useSelector(state=>state.auth.loading)
   console.log(user,loading)
-  
+  const error = useSelector(state => state.auth.error);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const {handleLogin} = useAuth()
@@ -19,9 +19,11 @@ const Login = () => {
       email,
       password
     };
-    console.log("login payload:", payload);
+    // console.log("login payload:", payload);
     await handleLogin(payload)
-    navigate("/")
+      if (result.success) {
+        navigate("/");
+    }
   };
   if(!loading && user){
     return <Navigate to="/" replace/>
@@ -82,6 +84,11 @@ const Login = () => {
               className="w-full border border-black p-3 text-sm focus:outline-none focus:bg-zinc-50 transition-colors placeholder:text-zinc-400"
               required
             />
+            {error && (
+    <p className="text-red-600 text-sm font-semibold">
+        {error}
+    </p>
+)}
           </div>
 
           {/* Action Split Row */}
@@ -97,15 +104,13 @@ const Login = () => {
 
             {/* Themed Interactive Submit Button */}
             <button
-              type="submit"
-              className="w-full p-6 text-left font-bold uppercase tracking-wider flex items-center justify-between group bg-white hover:bg-black hover:text-white transition-all duration-200 cursor-pointer"
-            >
-              <span>Login Now</span>
-              {/* 4. Styled lucide icon wrapper */}
-              <span className="transform group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform duration-200">
-                <ArrowUpRight size={24} strokeWidth={2.5} />
-              </span>
-            </button>
+    type="submit"
+    disabled={loading}
+    className="w-full p-6 text-left font-bold uppercase tracking-wider flex items-center justify-between group bg-white hover:bg-black hover:text-white transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+>
+    <span>{loading ? "LOGGING IN..." : "LOGIN NOW"}</span>
+    <ArrowUpRight size={24} />
+</button>
           </div>
 
         </form>

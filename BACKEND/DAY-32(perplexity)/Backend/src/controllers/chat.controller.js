@@ -1,50 +1,101 @@
 
 import { chatModel } from "../model/chat.model.js";
 import { messageModel } from "../model/message.model.js";
-import { generateChatTitle, generateResponse } from "../services/ai.service.js";
+import mongoose from "mongoose";
+import { generateChatTitle, generateResponseStream } from "../services/ai.service.js";
 
-export const sendMessageController = async (req,res)=>{
-    try{
-        const{message,chat:chatid} = req.body;
-        console.log(message);
-        let ChatTitle = null
-        let chat = null
-        if(!chatid){   
-         ChatTitle = await generateChatTitle(message)
-         chat = await chatModel.create({
-            user: req.user.id,
-            title:ChatTitle
-        })
-        }
-               const userMessage = await messageModel.create({
-            chat: chatid || chat._id,
-            content:message,
-            role:"user"
-        })
-        const allMessage =  await messageModel.find({chat: chatid || chat._id})
-         const result =  await generateResponse(allMessage)
-        const aiMessage = await messageModel.create({
-            chat: chatid || chat._id,
-            content:result,
-            role:"ai"
-        })
-        res.json({
-           title:ChatTitle,
-           chat,
-           aiMessage,
-           userMessage,
-           allMessage
-        })
-    }catch(err){
-        console.error("Error in sendMessageController:", err);
+export const sendMessageController = async (req, res) => {
+  let streamStarted = false;
+
+  try {
+    const { message, chat: chatId } = req.body || {};
+    if (typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({ message: "A message is required" });
+    }
+
+    let chat;
+    if (chatId) {
+      if (!mongoose.isValidObjectId(chatId)) {
+        return res.status(400).json({ message: "Invalid chat ID" });
+      }
+
+      chat = await chatModel.findById(chatId);
+      if (!chat) {
+        return res.status(404).json({ message: "Chat does not exist" });
+      }
+      if (chat.user.toString() !== req.user.id) {
+        return res.status(403).json({
+          message: "Forbidden: You do not have permission to access this chat",
+        });
+      }
+    } else {
+      const title = await generateChatTitle(message);
+      chat = await chatModel.create({
+        user: req.user.id,
+        title,
+      });
+    }
+
+    const userMessage = await messageModel.create({
+      chat: chat._id,
+      content: message,
+      role: "user",
+    });
+    const allMessages = await messageModel
+      .find({ chat: chat._id })
+      .sort({ createdAt: 1, _id: 1 });
+
+    res.status(200).set({
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
+    });
+    res.flushHeaders();
+    streamStarted = true;
+
+    const writeEvent = (event) => res.write(`${JSON.stringify(event)}\n`);
+    writeEvent({ type: "start", chat, userMessage });
+
+    let responseContent = "";
+    for await (const content of generateResponseStream(allMessages)) {
+      if (!content) continue;
+      responseContent += content;
+      writeEvent({ type: "token", content });
+    }
+
+    if (!responseContent.trim()) {
+      throw new Error("The AI returned an empty response");
+    }
+
+    const aiMessage = await messageModel.create({
+      chat: chat._id,
+      content: responseContent,
+      role: "ai",
+    });
+    writeEvent({ type: "done", aiMessage });
+    return res.end();
+  } catch (err) {
+    console.error("Error in sendMessageController:", err);
+
+    if (streamStarted) {
+      if (!res.destroyed && !res.writableEnded) {
+        res.write(
+          `${JSON.stringify({
+            type: "error",
+            message: "Failed to generate response",
+          })}\n`
+        );
+        return res.end();
+      }
+      return;
+    }
+
     return res.status(500).json({
       message: "Failed to process message",
       error: err.message,
     });
-  
-    }
-        
-}
+  }
+};
 export const getChats = async (req, res) => {
   try {
     if (!req.user?.id) {

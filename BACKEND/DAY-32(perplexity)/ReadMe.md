@@ -127,4 +127,18 @@ after creating chat slice set in central app.store.js
 services -> chat.api.js
 
 now after this hooklayer -
-now the hok is complex so look for it 
+now the hok is complex so look for it
+
+## Streaming chat responses
+
+`POST /api/chats/message` accepts `{ "message": "...", "chat": "<optional chat id>" }`
+and returns newline-delimited JSON (`application/x-ndjson`). Each line is a
+separate event:
+
+- `start`: chat and saved user message
+- `token`: a text chunk from the AI response
+- `done`: the saved AI message
+- `error`: an error encountered after streaming starts
+
+The frontend reads the response body as a stream and appends each `token` to
+the current assistant message.

@@ -128,9 +128,29 @@
 
 
 import { useDispatch, useSelector } from "react-redux";
- import { deleteChat as deleteChatApi, getChats, getMessages, sendMessage,} from "../service/chat.api";
+import {
+    addMessage,
+    appendToLastMessage,
+    deleteChat,
+    replaceLastMessage,
+    setChats,
+    setCurrentChatId,
+    setError,
+    setLoading,
+    setMessages,
+    setTheme,
+    upsertChat,
+} from "../chat.slice";
+import {
+    deleteChat as deleteChatApi,
+    getChats,
+    getMessages,
+    sendMessage,
+} from "../service/chat.api";
 import {initializeSocketConnection} from "../service/chat.socket"
- import { setCurrentChatId , setError , setLoading,setMessages, setChats, deleteChat,setTheme} from "../chat.slice"
+
+const STREAM_WORD_DELAY_MS = 50;
+
 export const useChat = ()=>{
    const dispatch = useDispatch();
    const theme = useSelector((state) => state.chat.theme);
@@ -169,39 +189,55 @@ export const useChat = ()=>{
         dispatch(setCurrentChatId(null));
         dispatch(setMessages([])); // Clear active message window
     };
-    const handleSendMessage = async ({ message, chatId, currentMessages }) => {
-        try {
-            dispatch(setLoading(true));
+    const handleSendMessage = async ({ message, chatId }) => {
+        if (!message.trim()) return false;
 
-            // Optimistic update: instantly push user message to screen
-            const tempChatId = chatId || null;
-            dispatch(setMessages({ role: "user", content: message }));
+        dispatch(setError(null));
+        dispatch(setLoading(true));
+        dispatch(addMessage({ role: "user", content: message }));
 
-            // Call backend API
-            const data = await sendMessage({ message, chatId });
-            
-            const { chat, allMessage, aiMessage } = data;
-            const realChatId = chat?._id || chatId;
+        let pendingText = "";
+        const revealWords = async (content) => {
+            pendingText += content;
+            const words = pendingText.match(/\s*\S+\s+/g) || [];
+            pendingText = pendingText.slice(words.join("").length);
 
-            // Ensure complete message history with AI response is set
-            let finalMessages = [...(allMessage || [])];
-            if (aiMessage && !finalMessages.some(m => m.content === aiMessage.content && m.role === "ai")) {
-                finalMessages.push(aiMessage);
+            for (const word of words) {
+                dispatch(appendToLastMessage(word));
+                await new Promise((resolve) => setTimeout(resolve, STREAM_WORD_DELAY_MS));
             }
+        };
 
-            dispatch(setMessages(finalMessages));
-            dispatch(setCurrentChatId(realChatId));
-            
-            // Refresh sidebar list to catch any newly generated titles
-            fetchAllChats();
-            
-            dispatch(setLoading(false));
-            return data;
+        try {
+            await sendMessage({
+                message,
+                chatId,
+                onEvent: async (event) => {
+                    if (event.type === "start") {
+                        dispatch(setCurrentChatId(event.chat._id));
+                        dispatch(upsertChat(event.chat));
+                        dispatch(addMessage({ role: "ai", content: "" }));
+                    } else if (event.type === "token") {
+                        await revealWords(event.content);
+                    } else if (event.type === "done") {
+                        if (pendingText) {
+                            dispatch(appendToLastMessage(pendingText));
+                            pendingText = "";
+                        }
+                        dispatch(replaceLastMessage(event.aiMessage));
+                    }
+                },
+            });
+            return true;
         } catch (err) {
-            dispatch(setError(err.message));
+            if (pendingText) {
+                dispatch(appendToLastMessage(pendingText));
+            }
+            dispatch(setError(err.message || "Failed to send message"));
+            return false;
+        } finally {
             dispatch(setLoading(false));
         }
-       
     };
      const handleDeleteChat = async (chatId, e) => {
     // Stop event bubbling so clicking delete doesn't trigger selectChat()

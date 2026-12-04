@@ -60,23 +60,59 @@ const searchInternetAgent = createAgent({
 //     throw error;
 //   }
 // }
-export async function generateResponse(message) {
-  try {
-    const response = await searchInternetAgent.invoke({
+// export async function generateResponse(message) {
+//   try {
+//     const response = await searchInternetAgent.invoke({
+//       messages: message.map((msg) => {
+//         if (msg.role === "user") {
+//           return new HumanMessage(msg.content);
+//         } else if (msg.role === "ai") {
+//           return new AIMessage(msg.content);
+//         }
+//       }),
+//     });
+
+//     return response.messages.at(-1).content;
+
+//   } catch (error) {
+//     console.error("Error generating response:", error);
+//     throw error;
+//   }
+// }
+///////
+export async function* generateResponseStream(message) {
+  const stream = await searchInternetAgent.stream(
+    {
       messages: message.map((msg) => {
         if (msg.role === "user") {
           return new HumanMessage(msg.content);
-        } else if (msg.role === "ai") {
+        }
+
+        if (msg.role === "ai") {
           return new AIMessage(msg.content);
         }
-      }),
-    });
 
-    return response.messages.at(-1).content;
+        return null;
+      }).filter(Boolean),
+    },
+    {
+      streamMode: "messages",
+    }
+  );
 
-  } catch (error) {
-    console.error("Error generating response:", error);
-    throw error;
+  for await (const [chunk, metadata] of stream) {
+    const modelNode = metadata?.langgraph_node;
+    if (modelNode !== "model_request" && modelNode !== "model") continue;
+
+    if (typeof chunk.content === "string") {
+      if (chunk.content) yield chunk.content;
+    } else if (Array.isArray(chunk.content)) {
+      for (const block of chunk.content) {
+        if (block.type === "text" && block.text) {
+          yield block.text;
+        }
+      }
+    }
   }
 }
 // ok now for generation title we will not use gemini bcz its a big GeminiModel insted we will use mistral

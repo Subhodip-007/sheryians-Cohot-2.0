@@ -5,14 +5,70 @@ const api = axios.create({
     withCredentials: true
 });
 
-// POST /message (Backend expects { message, chat })
-export const sendMessage = async ({ message, chatId }) => {
-    try {
-        const response = await api.post("/api/chats/message", { message, chat: chatId });
-        return response.data;
-    } catch (err) {
-        return err;
+export const sendMessage = async ({ message, chatId, onEvent }) => {
+    const response = await fetch(`${api.defaults.baseURL}/api/chats/message`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ message, chat: chatId }),
+    });
+
+    if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to send message");
     }
+
+    if (!response.body) {
+        throw new Error("Streaming is not supported by this browser");
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let completionEvent = null;
+
+    const processLine = async (line) => {
+        if (!line.trim()) return;
+
+        let event;
+        try {
+            event = JSON.parse(line);
+        } catch {
+            throw new Error("Received an invalid streaming response");
+        }
+
+        if (event.type === "error") {
+            throw new Error(event.message || "Failed to generate response");
+        }
+
+        if (event.type === "done") {
+            completionEvent = event;
+        }
+        await onEvent?.(event);
+    };
+
+    while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+        for (const line of lines) {
+            await processLine(line);
+        }
+    }
+
+    buffer += decoder.decode();
+    await processLine(buffer);
+
+    if (!completionEvent) {
+        throw new Error("The response stream ended before completion");
+    }
+
+    return completionEvent;
 };
 
 // GET /chats

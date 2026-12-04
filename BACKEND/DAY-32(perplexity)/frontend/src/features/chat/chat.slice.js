@@ -124,6 +124,31 @@ const chatSlice = createSlice({
         setMessages: (state, action) => {
             state.messages = action.payload;
         },
+        addMessage: (state, action) => {
+            state.messages.push(action.payload);
+        },
+        appendToLastMessage: (state, action) => {
+            const lastMessage = state.messages[state.messages.length - 1];
+            if (lastMessage?.role === "ai") {
+                lastMessage.content += action.payload;
+            }
+        },
+        replaceLastMessage: (state, action) => {
+            const lastMessage = state.messages[state.messages.length - 1];
+            if (lastMessage?.role === "ai") {
+                state.messages[state.messages.length - 1] = action.payload;
+            }
+        },
+        upsertChat: (state, action) => {
+            const index = state.chats.findIndex(
+                (chat) => chat._id === action.payload._id
+            );
+            if (index === -1) {
+                state.chats.unshift(action.payload);
+            } else {
+                state.chats[index] = action.payload;
+            }
+        },
         setCurrentChatId: (state, action) => {
             state.currentChatId = action.payload;
         },
@@ -151,7 +176,19 @@ const chatSlice = createSlice({
     }
 });
 
-export const { setChats, setMessages, setCurrentChatId, setLoading, setError,deleteChat,setTheme } = chatSlice.actions;
+export const {
+    addMessage,
+    appendToLastMessage,
+    deleteChat,
+    replaceLastMessage,
+    setChats,
+    setCurrentChatId,
+    setError,
+    setLoading,
+    setMessages,
+    setTheme,
+    upsertChat,
+} = chatSlice.actions;
 export default chatSlice.reducer;
 
 

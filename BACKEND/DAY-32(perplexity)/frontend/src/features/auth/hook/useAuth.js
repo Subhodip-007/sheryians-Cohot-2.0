@@ -27,47 +27,63 @@ export function useAuth() {
     }
 
     // FIXED
-    async function handleLogin({ email, password }) {
-        try {
-            dispatch(setLoading(true));
+   async function handleLogin({ email, password }) {
+    try {
+        dispatch(setLoading(true));
+        dispatch(setError(null));
 
-            const data = await login({ email, password });
+        const data = await login({ email, password });
 
-            dispatch(setUser(data.user));
+        dispatch(setUser(data.user));
 
-            return data;
+        return {
+            success: true,
+            data
+        };
 
-        } catch (err) {
-            dispatch(setError(
-                err.response?.data?.message || "Login failed"
-            ));
-            throw err;
+    } catch (err) {
+        const message =
+            err.response?.data?.message || "Invalid email or password";
 
-        } finally {
-            dispatch(setLoading(false));
-        }
+        dispatch(setError(message));
+
+        return {
+            success: false,
+            error: message
+        };
+
+    } finally {
+        dispatch(setLoading(false));
     }
+}
 
-    async function handleGetMe() {
-        try {
-            dispatch(setLoading(true));
+  async function handleGetMe() {
+    try {
+        dispatch(setLoading(true));
+        dispatch(setError(null));
 
-            const data = await getUser();
+        const data = await getUser();
 
-            dispatch(setUser(data.user));
+        dispatch(setUser(data.user));
 
-            return data;
+        return data;
 
-        } catch (err) {
+    } catch (err) {
+        dispatch(setUser(null));
+
+        // Only show actual server errors
+        if (err.response?.status !== 401) {
             dispatch(setError(
-                err.response?.data?.message || "Failed to fetch user"
+                err.response?.data?.message || "Something went wrong"
             ));
-            throw err;
-
-        } finally {
-            dispatch(setLoading(false));
         }
+
+        return null;
+
+    } finally {
+        dispatch(setLoading(false));
     }
+}
 
     return {
         handleRegister,
