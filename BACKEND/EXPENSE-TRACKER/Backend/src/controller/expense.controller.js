@@ -33,22 +33,64 @@ export const createExpenseController = async (req, res, next) => {
     }
 };
 
-// GET ALL EXPENSES
+// GET ALL EXPENSES WITH FILTERING
 export const getAllExpenceController = async (req, res, next) => {
-    try {
-        const expenses = await expenseModel.find({
-            userId: req.user._id
-        }).sort({ date: -1 });
+  try {
+    const { category, startDate, endDate, search } = req.query;
 
-        return res.status(200).json({
-            success: true,
-            total: expenses.length,
-            expenses
-        });
+    // Base filter: Only fetch logged-in user's expenses
+    const filter = {
+      userId: req.user._id
+    };
 
-    } catch (err) {
-        next(err);
+    // 1. CATEGORY FILTER
+    if (category) {
+      filter.category = category;
     }
+
+    // 2. DATE RANGE FILTER
+    if (startDate || endDate) {
+      filter.date = {};
+
+      if (startDate) {
+        filter.date.$gte = new Date(`${startDate}T00:00:00.000Z`);
+      }
+
+      if (endDate) {
+        // Exclusive upper boundary: includes the entire end date
+        const nextDay = new Date(`${endDate}T00:00:00.000Z`);
+        nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+
+        filter.date.$lt = nextDay;
+      }
+    }
+
+    // 3. TITLE SEARCH
+    if (search) {
+      const escapedSearch = search.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+      );
+
+      filter.title = {
+        $regex: escapedSearch,
+        $options: "i"
+      };
+    }
+
+    // FETCH FILTERED EXPENSES
+    const expenses = await expenseModel.find(filter)
+      .sort({ date: -1 });
+
+    return res.status(200).json({
+      success: true,
+      total: expenses.length,
+      expenses
+    });
+
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET SINGLE EXPENSE
@@ -237,3 +279,102 @@ export const deleteExpenseController = async (req, res, next) => {
         next(err);
     }
 };
+
+export const ExpenseSummeryController = async (req,res,next)=>{
+    try{
+        const currentDate = new Date();
+        let month = Number(req.query.month);
+        let year = Number(req.query.year);
+    if (!month) {   
+        month = currentDate.getMonth() + 1;
+    }
+    if (!year) {
+        year = currentDate.getFullYear();
+    }
+    if (!Number.isInteger(month) || month < 1 || month > 12) {
+    return res.status(400).json({
+        success: false,
+        message: "Invalid month"
+    });
+    }
+
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+    return res.status(400).json({
+        success: false,
+        message: "Invalid year"
+    });
+    }
+     // Calculate IST month boundaries as UTC timestamps
+    const startDate = new Date(
+      Date.UTC(year, month - 1, 1) - 330 * 60 * 1000
+    );
+
+    const endDate = new Date(
+      Date.UTC(year, month, 1) - 330 * 60 * 1000
+    );
+    const matchMonth = {
+        userId: new mongoose.Types.ObjectId(req.user._id),
+        data:{
+            $gte:startDate,
+            $lt:endDate
+        }
+    }
+    const summary = await expenseModel.aggregate([
+        {
+            $match:matchMonth
+        },
+        {
+            $group:{
+                _id:null,
+                totalAmount:{
+                    $sum:"$amountPaise"
+                },
+                totalExpenses:{
+                    $sum: 1
+                }
+            }
+        }
+    ])
+    const CategorySummery = await expenseModel.aggregate([
+        {
+            $match:matchMonth
+        },
+        {
+            $group:{
+                _id:"$category",
+                totalAmount:{
+                    $sum:"$amountPaise"
+                },
+                totalExpenses:{
+                    $sum: 1
+                }
+        
+            }
+        },
+        {
+            $sort: {
+          totalAmount: -1
+        }
+        }
+    ])
+    return res.status(200).json({
+      success: true,
+      summary: {
+        month,
+        year,
+        totalAmount: summary?.totalAmount || 0,
+        totalExpenses: summary?.totalExpenses || 0
+      },
+      categorySummary: categorySummary.map((item) => ({
+        category: item._id,
+        totalAmount: item.totalAmount,
+        totalExpenses: item.totalExpenses
+      }))
+    });
+
+
+
+    }catch(err){
+        next(err)
+    }
+}

@@ -1,6 +1,7 @@
 
 import { body, validationResult } from "express-validator";
 
+import { query } from "express-validator";
 // Validation error handler
 const validate = (req, res, next) => {
     const errors = validationResult(req);
@@ -51,15 +52,55 @@ export const ExpenseValidator = [
         .withMessage("Amount must be provided as a JSON number"),
 
     body("date")
-        .optional()
-        .isISO8601({ strict: true })
-        .withMessage("Please provide a valid date")
-        .bail()
-        .custom(value => {
-            const date = new Date(value);
-            return !Number.isNaN(date.getTime());
-        })
-        .withMessage("Invalid expense date"),
+    .customSanitizer(value => {
+        if (value === undefined || value === null || value === "") {
+            return new Date().toISOString().split("T")[0];
+        }
+        return value;
+    })
+    .isISO8601({ strict: true })
+    .withMessage("Please provide a valid date"),
 
     validate
+];
+export const ExpenseFilterValidator = [
+  query("category")
+    .optional({ checkFalsy: true })
+    .trim()
+    .isLength({ max: 50 })
+    .withMessage("Category cannot exceed 50 characters"),
+
+  query("search")
+    .optional({ checkFalsy: true })
+    .trim()
+    .isLength({ max: 100 })
+    .withMessage("Search cannot exceed 100 characters"),
+
+  query("startDate")
+    .optional({ checkFalsy: true })
+    .matches(/^\d{4}-\d{2}-\d{2}$/)
+    .withMessage("Start date must be in YYYY-MM-DD format")
+    .bail()
+    .isISO8601({ strict: true })
+    .withMessage("Invalid start date"),
+
+  query("endDate")
+    .optional({ checkFalsy: true })
+    .matches(/^\d{4}-\d{2}-\d{2}$/)
+    .withMessage("End date must be in YYYY-MM-DD format")
+    .bail()
+    .isISO8601({ strict: true })
+    .withMessage("Invalid end date")
+    .bail()
+    .custom((endDate, { req }) => {
+      const startDate = req.query.startDate;
+
+      if (startDate && endDate < startDate) {
+        throw new Error("End date cannot be before start date");
+      }
+
+      return true;
+    }),
+
+  validate
 ];
