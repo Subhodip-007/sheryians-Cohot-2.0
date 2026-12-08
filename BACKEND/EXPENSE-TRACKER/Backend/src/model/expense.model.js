@@ -27,10 +27,28 @@ const expenseSchema = new mongoose.Schema(
         },
 
         category: {
-            type: String,
-            required: true,
-            trim: true
-        },
+    type: String,
+    required: true,
+    trim: true,
+    enum: [
+        "Food & Dining",
+        "Groceries",
+        "Transportation",
+        "Shopping",
+        "Clothing",
+        "Entertainment",
+        "Bills & Utilities",
+        "Health & Medical",
+        "Education",
+        "Travel",
+        "Personal Care",
+        "Rent & Housing",
+        "Electronics",
+        "Subscriptions",
+        "Gifts & Donations",
+        "Other"
+    ]
+    },
 
         description: {
             type: String,

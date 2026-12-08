@@ -161,48 +161,89 @@ export const getMeController = async (req, res, next) => {
     }
 };
 
-export const rotateTokenController = async(req,res,next)=>{
-    try{
+export const rotateTokenController = async (req, res, next) => {
+    try {
+        // 1. Get refresh token from cookie
         const refreshToken = req.cookies.Token;
-        if(!refreshToken){
-            const error = new Error("token not found")
-            error.statusCode=404;
-            next(error)
-        }
-        const decoded = jwt.verify(refreshToken,config.REFRESH_SECRET);
-        if(!decoded){
-             const error = new Error("invalid token")
-            error.statusCode=401;
-            next(error)
-        }
-          const accessToken = jwt.sign({
-            _id:decoded._id
-        },config.ACCESS_SECRET,{
-            expiresIn:"15m"
-        })
-        // for security we can generate new refresh token 
-        const newRefreshToken = jwt.sign({
-            _id:decoded._id
-        },config.REFRESH_SECRET,{
-            expiresIn:"7d"
-        })
-                res.cookie("Token",newRefreshToken),{
-            httpOnly:true,
-            secure:true,
-            sameSite:"strict",
-            maxAge :7*24*60 *60 * 1000 //7days
-         }
-        res.status(200).json({
-            message:"accessToken refreshed successful",
-            accessToken:accessToken,
-            success:true
-        })
 
+        if (!refreshToken) {
+            const error = new Error("Refresh token not found");
+            error.statusCode = 401;
+            return next(error);
+        }
 
-    }catch(err){
-        next(err)
+        // 2. Verify refresh token
+        const decoded = jwt.verify(
+            refreshToken,
+            config.REFRESH_SECRET
+        );
+
+        // 3. Find active session belonging to the user
+        const session = await sessionModel.findOne({
+            user: decoded._id,
+            revoked: false
+        });
+
+        if (!session) {
+            return res.status(401).json({
+                success: false,
+                message: "Session not found or revoked"
+            });
+        }
+
+        // 4. Compare incoming refresh token with stored hash
+        const isMatch = await bcrypt.compare(
+            refreshToken,
+            session.token
+        );
+
+        if (!isMatch) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid refresh token"
+            });
+        }
+
+        // 5. Generate new access token
+        const accessToken = generateToken.generateAccessToken({
+            _id: decoded._id
+        });
+
+        // 6. Generate new refresh token
+        const newRefreshToken = generateToken.generateRefreshToken({
+            _id: decoded._id
+        });
+
+        // 7. Hash the new refresh token
+        const hashedToken = await bcrypt.hash(
+            newRefreshToken,
+            10
+        );
+
+        // 8. Update existing session
+        session.token = hashedToken;
+        await session.save();
+
+        // 9. Set new refresh token in cookie
+        res.cookie("Token", newRefreshToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            maxAge: 7 * 24 * 60 * 60 * 1000,
+            path: "/"
+        });
+
+        // 10. Send new access token
+        return res.status(200).json({
+            success: true,
+            message: "Access token refreshed successfully",
+            accessToken
+        });
+
+    } catch (err) {
+        return next(err);
     }
-}
+};
 
 export const logoutController = async (req, res, next) => {
     try {
@@ -212,20 +253,33 @@ export const logoutController = async (req, res, next) => {
         error.statusCode = 404;
         return next(error)
        }
-       const hashtoken = bcrypt.hash(token,10);
-       const isvalid = sessionModel.findOne({
-        token:hashtoken,
-        revoked:false
-       })
-       if(!isvalid){
-        const error = new Error("invalid token")
-        error.statusCode = 401;
-        return next(error)
-       }
-       isvalid.revoked = true;
-       res.clearCookie("Token");
-       await isvalid.save()
+       const session = await sessionModel.findOne({
+    user: req.user._id,
+    revoked: false
+});
 
+if (!session) {
+    return res.status(401).json({
+        success: false,
+        message: "Session not found or revoked"
+    });
+}
+
+const isMatch = await bcrypt.compare(token, session.token);
+
+if (!isMatch) {
+    return res.status(401).json({
+        success: false,
+        message: "Invalid refresh token"
+    });
+}
+       session.revoked = true;
+       await session.save()
+       res.clearCookie("Token");
+    return res.status(200).json({
+    success: true,
+    message: "Logged out successfully"
+});
     } catch (err) {
        return next(err);
     }

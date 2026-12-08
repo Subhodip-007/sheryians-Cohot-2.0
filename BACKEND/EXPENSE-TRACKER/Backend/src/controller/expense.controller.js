@@ -314,12 +314,12 @@ export const ExpenseSummeryController = async (req,res,next)=>{
     );
     const matchMonth = {
         userId: new mongoose.Types.ObjectId(req.user._id),
-        data:{
+        date:{
             $gte:startDate,
             $lt:endDate
         }
     }
-    const summary = await expenseModel.aggregate([
+    const [summary] = await expenseModel.aggregate([
         {
             $match:matchMonth
         },
@@ -335,7 +335,7 @@ export const ExpenseSummeryController = async (req,res,next)=>{
             }
         }
     ])
-    const CategorySummery = await expenseModel.aggregate([
+    const CategorySummary = await expenseModel.aggregate([
         {
             $match:matchMonth
         },
@@ -365,7 +365,7 @@ export const ExpenseSummeryController = async (req,res,next)=>{
         totalAmount: summary?.totalAmount || 0,
         totalExpenses: summary?.totalExpenses || 0
       },
-      categorySummary: categorySummary.map((item) => ({
+      categorySummary: CategorySummary.map((item) => ({
         category: item._id,
         totalAmount: item.totalAmount,
         totalExpenses: item.totalExpenses
