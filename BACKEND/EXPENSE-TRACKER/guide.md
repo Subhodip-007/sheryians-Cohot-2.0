@@ -697,3 +697,128 @@ understanding the backend flow.
 End of this development phase: Authentication → Personal Expense
 Model → Expense CRUD → Validation → Filtering → Monthly/Yearly
 Aggregation Summary.
+
+
+
+
+
+//////////////////////////////////////
+Frontend
+
+
+
+# Understand the service layer
+Function	Backend endpoint	Purpose
+registerUser()	POST /auth/register	Create account
+loginUser()	POST /auth/login	Authenticate user
+verifyOTP()	POST /auth/verifyOTP	Verify email
+getCurrentUser()	GET /auth/getMe	Fetch user details
+refreshAccessToken()	GET /auth/rotate	Generate new access token
+logoutUser()	POST /auth/logout	Revoke session
+
+# FOLDER structuer
+src/
+├── features/
+│   ├── auth/
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   ├── pages/
+│   │   └── services/
+│   │       └── auth.service.js
+│   │
+│   └── expense/
+│       ├── components/
+│       ├── hooks/
+│       ├── pages/
+│       └── services/
+│
+├── services/
+│   └── api.js
+│
+└── shared/
+    └── style/ 
+
+//////////////////////////////////////
+# C  O  N  T  E  X  T
+
+# auth data flow
+AuthContext.jsx
+
+Owns authentication state
+
+AuthProvider
+
+Shares authentication state
+
+useAuth.js
+
+Provides convenient access
+
+React components
+
+Consume authentication data
+
+//////////
+# -What is hydration in your application?
+Hydration means restoring the user's authentication state when they:
+- Reload the page.
+- Reopen the application.
+- Navigate directly to a protected URL.
+Expected flow
+Application starts
+
+isLoading = true
+
+Call /auth/rotate
+
+Browser sends the HTTP-only refresh cookie
+
+Receive new access token
+
+Call /auth/getMe
+
+Set user and accessToken
+Authenticated · isLoading = false
+
+
+# The registration flow will be:
+User submits registration form
+
+registerHandler(data)
+
+registerService(data)
+
+Backend creates user and sends OTP
+Registration successful
+Navigate to OTP verification page
+
+# Next: verifyOTPHandler()
+The flow will be:
+Registration
+    ↓
+OTP sent to email
+    ↓
+User enters OTP
+    ↓
+verifyOTPHandler()
+    ↓
+Backend verifies OTP
+    ↓
+Navigate to Login
+Notice that we don't set isAuthenticated to true here. Your OTP controller verifies the email; login is a separate operation.
+
+# Understand the logout flow
+User clicks Logout
+
+logoutHandler()
+
+logoutUserService(accessToken)
+
+Backend validates access token and refresh cookie
+
+MongoDB session marked revoked
+
+Backend clears refresh cookie
+
+React clears user and access token
+Logged out

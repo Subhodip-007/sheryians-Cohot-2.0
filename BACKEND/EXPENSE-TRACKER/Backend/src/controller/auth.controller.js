@@ -275,7 +275,12 @@ if (!isMatch) {
 }
        session.revoked = true;
        await session.save()
-       res.clearCookie("Token");
+       res.clearCookie("Token", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/"
+});
     return res.status(200).json({
     success: true,
     message: "Logged out successfully"
