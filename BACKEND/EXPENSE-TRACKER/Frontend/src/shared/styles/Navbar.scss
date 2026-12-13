@@ -1,0 +1,45 @@
+
+.navbar {
+    width: 100%;
+    padding: 1.25rem 2rem;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    .navbar-brand {
+        h2 {
+            margin: 0;
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+    }
+
+    .navbar-menu-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+
+        padding: 0.7rem 1rem;
+
+        border: 1px solid currentColor;
+        border-radius: 50px;
+
+        background: transparent;
+        font-size: 0.8rem;
+        font-weight: 600;
+
+        cursor: pointer;
+        transition: background 0.2s ease;
+
+        &:hover {
+            background: rgba(0, 0, 0, 0.06);
+        }
+    }
+}
+
+@media (max-width: 600px) {
+    .navbar {
+        padding: 1rem 1.2rem;
+    }
+}

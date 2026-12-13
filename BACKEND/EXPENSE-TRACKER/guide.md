@@ -822,3 +822,104 @@ Backend clears refresh cookie
 
 React clears user and access token
 Logged out
+
+
+# we have completed context
+
+# Protected Routes.
+import React from 'react'
+import { useAuth } from '../feature/Auth/hooks/useAuth';
+
+import { Navigate, Outlet } from 'react-router-dom';
+
+const Protected = () => {
+    const {isAuthenticated , isLoading} = useAuth()
+     if(isLoading){
+    return <div>Loading..</div>
+   }
+   if(!isAuthenticated){
+    return <Navigate to="/login" replace/>
+   }
+  return (
+    <Outlet/>
+  )
+}
+
+export default Protected
+
+ # and appRouter
+
+User visits "/dashboard"
+         │
+         ▼
+ ┌───────────────────┐
+ │  <ProtectedRoute> │
+ └─────────┬─────────┘
+           │
+           ├───► 1. isLoading === true?  ──► Show Loading Spinner / Screen
+           │
+           ├───► 2. isAuthenticated?
+           │           │
+           │           ├── NO  ──► Redirect to "/login" (<Navigate />)
+           │           │
+           │           └── YES ──► Render <Outlet />
+           │                            │
+           ▼                            ▼
+  [Routing Hierarchy]          [Matched Child Route]
+  ProtectedRoute               ├── "/dashboard" ──► <Dashboard /> (Rendered)
+   ├── /dashboard              ├── "/profile"   ──► <Profile />
+   ├── /profile                └── "/settings"  ──► <Settings />
+   └── /settings
+
+   # what is the use of APPLAYOUT 
+   app layout is used for mainly  
+   - when your multiple page have same layout like your dashboard will have nav and footer your home will have 
+
+   AppLayout
+│
+├── Navbar
+│    └── Menu button
+│
+├── NavbarOverlay
+│    └── Navigation links
+│
+└── Outlet
+     ├── Dashboard
+     ├── Expenses
+     └── Profile
+
+# next 
+Frontend development roadmap
+Next: Login
+
+1. Login page
+   Next
+   Connect loginHandler to the form.
+2. Registration page
+   
+   Connect registerHandler.
+3. OTP verification page
+   
+   Connect verifyOTPHandler.
+4. Profile page
+   
+   Display authenticated user information.
+5. Logout testing
+   
+   Test the complete authentication lifecycle.
+6. Dashboard
+   
+   Start building the expense tracker interface.
+
+   # login
+   How the flow works
+LoginForm
+
+
+loginHandler(formData)
+
+
+loginService → Backend
+
+
+Successful login → Dashboard

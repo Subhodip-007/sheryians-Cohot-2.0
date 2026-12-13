@@ -1,0 +1,99 @@
+
+.navbar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+
+    background: rgba(0, 0, 0, 0.35);
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+
+    &.active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+}
+
+.navbar-overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+
+    width: min(450px, 100%);
+    height: 100%;
+    padding: 2rem;
+
+    display: flex;
+    flex-direction: column;
+
+    background: #deded5;
+
+    transform: translateX(100%);
+    transition: transform 0.45s cubic-bezier(0.76, 0, 0.24, 1);
+
+    &.active {
+        transform: translateX(0);
+    }
+}
+
+.overlay-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    h2 {
+        color: #e85b16;
+    }
+
+    button {
+        width: 42px;
+        height: 42px;
+        border: none;
+        border-radius: 50%;
+        cursor: pointer;
+    }
+}
+
+.overlay-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    margin-top: 5rem;
+
+    .overlay-link {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+
+        color: #e85b16;
+        font-size: clamp(2rem, 5vw, 3rem);
+        font-weight: 600;
+        text-decoration: none;
+
+        &.active {
+            opacity: 0.55;
+        }
+    }
+}
+
+.overlay-logout {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+
+    margin-top: auto;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+.overlay-logout {
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
