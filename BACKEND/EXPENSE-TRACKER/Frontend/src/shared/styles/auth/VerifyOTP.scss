@@ -1,0 +1,154 @@
+
+.otp-page {
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: #ffffff;
+}
+
+.otp-container {
+    width: min(100%, 440px);
+    padding: 3rem 2.5rem;
+    background: #fff;
+    border: 1px solid rgba(34, 96, 184, 0.12);
+    box-shadow: 0 24px 64px rgba(12, 42, 77, 0.12);
+}
+
+.otp-content {
+    width: 100%;
+    margin: auto;
+}
+
+.otp-heading {
+    text-align: center;
+    margin-bottom: 2.5rem;
+
+    h1 {
+        font-size: clamp(1.7rem, 3vw, 2rem);
+        font-weight: 500;
+        margin-bottom: 0.6rem;
+        color: #171717;
+    }
+
+    p {
+        font-size: 0.8rem;
+        line-height: 1.6;
+        color: #888;
+    }
+}
+
+.otp-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+
+    button {
+        width: 100%;
+        padding: 0.95rem;
+        border: none;
+        border-radius: 50px;
+        background: #111;
+        color: #fff;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: background 0.2s ease, opacity 0.2s ease;
+
+        &:hover:not(:disabled) {
+            background: #333;
+        }
+
+        &:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    }
+}
+
+.otp-inputs {
+    display: flex;
+    justify-content: center;
+    gap: 0.7rem;
+
+    input {
+        width: 48px;
+        height: 54px;
+        border: 1px solid #e5e5e5;
+        border-radius: 12px;
+        outline: none;
+        text-align: center;
+        font-size: 1.25rem;
+        font-weight: 500;
+        color: #171717;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+        &:focus {
+            border-color: #222;
+            box-shadow: 0 0 0 3px rgba(34, 34, 34, 0.06);
+        }
+    }
+}
+
+.otp-error {
+    color: #dc2626;
+    font-size: 0.75rem;
+    text-align: center;
+    margin: -0.5rem 0 0;
+}
+
+.otp-message {
+    width: min(100%, 420px);
+    padding: 2.5rem;
+    text-align: center;
+    border: 1px solid rgba(34, 96, 184, 0.12);
+    box-shadow: 0 24px 64px rgba(12, 42, 77, 0.12);
+
+    h2 {
+        font-size: 1.4rem;
+        font-weight: 500;
+        color: #171717;
+        margin-bottom: 0.8rem;
+    }
+
+    p {
+        color: #888;
+        font-size: 0.8rem;
+        line-height: 1.6;
+        margin-bottom: 1.5rem;
+    }
+
+    button {
+        padding: 0.85rem 1.5rem;
+        border: none;
+        border-radius: 50px;
+        background: #111;
+        color: #fff;
+        cursor: pointer;
+
+        &:hover {
+            background: #333;
+        }
+    }
+}
+
+@media (max-width: 480px) {
+    .otp-page {
+        padding: 1rem;
+    }
+
+    .otp-container {
+        padding: 2.5rem 1.25rem;
+    }
+
+    .otp-inputs {
+        gap: 0.45rem;
+
+        input {
+            width: 42px;
+            height: 50px;
+            font-size: 1.1rem;
+        }
+    }
+}

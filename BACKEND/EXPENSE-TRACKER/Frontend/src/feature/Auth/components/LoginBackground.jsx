@@ -27,9 +27,9 @@ function hexToRgbNorm(hex, fallback) {
 }
 
 export const LoginBackground = ({
-  pixelSize = 3,
-  speed = 1,
-  inkColor = '#2260B8',
+  pixelSize = 2,
+  speed = 2,
+  inkColor = "#e4e3cf",
   bgColor = '#FFFFFF',
   className = '',
   style = {}

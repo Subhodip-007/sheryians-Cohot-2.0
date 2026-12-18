@@ -28,11 +28,15 @@ export const AuthProvider = ({children})=>{
                 setUser(null);
                 setAccessToken(null);
                 setIsAuthenticated(false);
-                setIsError(err.response?.data?.message || err.message);
+                // A missing or expired refresh token means
+                 // the user is simply not authenticated.
+                    if (err.response?.status !== 401) {
+                         console.error("Session restoration failed:", err);
+                     }
 
-            } finally {
-                setIsLoading(false);
-            }
+                }finally {
+                    setIsLoading(false);
+                }
         };
         const loginHandler = async(data)=>{
             try{

@@ -9,6 +9,7 @@ import Dashboard from '../../feature/Expenses/pages/Dashboard';
 import Profile from '../../feature/Auth/pages/Profile';
 import Home from '../../feature/Auth/pages/Home';
 import AppLayout from '../layout/AppLayout';
+import NotFound from '../NotFound';
 
 const AppRoutes = () => {
     
@@ -22,7 +23,7 @@ const AppRoutes = () => {
     <Route path="/login" element={<Login/>}/>
     <Route path="/register" element={<Register/>}/>
     <Route path="/verify-otp" element={<VerifyOTP/>}/>
-    
+    <Route path="*" element={<NotFound />} />
     
     
 

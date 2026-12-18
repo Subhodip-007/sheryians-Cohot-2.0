@@ -923,3 +923,515 @@ loginService → Backend
 
 
 Successful login → Dashboard
+
+
+# Now test the complete authentication flow
+Follow this sequence:
+1. Open /register
+   
+   Register using a new email address.
+2. Check your email
+   
+   Confirm that your backend sends the OTP.
+3. Open /verify-otp
+   
+   Enter the six-digit OTP.
+4. Verify the account
+   
+   You should be redirected to /login.
+5. Log in
+   
+   Use the registered credentials.
+6. Check the dashboard
+   
+   Confirm that the protected route works.
+
+
+   # ///////////////////////////////////////////
+   
+Expense Tracker — Development Progress Log
+Project development history · November 19 – December 19, 2026
+
+This is a chronological record of what we've built, the technical decisions we made, the bugs we encountered, how we fixed them, and what we learned along the way.
+
+Phase 1 — Project planning and backend foundation
+Completed November 19–20, 2026
+
+1. Project planning
+
+Defined the Expense Tracker as a MERN-based personal finance application.
+
+Planned features: authentication, expense management, categories, dashboard summaries, transaction history, search and filtering.
+
+Discussed SRS, README and project documentation.
+
+Established the architecture: React → Express → MongoDB.
+
+2. Database and expense model
+
+Created the Mongoose Expense model.
+
+Implemented fields:
+
+userId
+
+title
+
+amountPaise
+
+category
+
+description
+
+date
+
+Used integer paise instead of floating-point rupees to avoid monetary precision problems.
+
+Added validation and indexing for user-specific expense queries.
+
+3. Expense CRUD APIs
+
+Implemented:
+
+Create expense
+
+Get all expenses
+
+Get single expense
+
+Update expense
+
+Delete expense
+
+Added Express validators and authentication middleware.
+
+Implemented user-specific authorization.
+
+Problems encountered and lessons:
+
+req.user was missing because authentication middleware was not correctly attached before the controller.
+
+Learned middleware execution order and how JWT authentication populates req.user.
+
+Corrected category spelling, date handling and HTTP response status codes.
+
+Phase 2 — Expense filtering and analytics
+Completed November–December 2026
+
+4. Expense filtering
+
+Implemented category filtering.
+
+Added date-range filtering.
+
+Added title/search filtering.
+
+Discussed case sensitivity in category names.
+
+Worked with MongoDB operators such as $gte and $lt.
+
+5. MongoDB aggregation
+
+Implemented expense aggregation using:
+
+$match
+
+$group
+
+$sum
+
+Calculated total expenses and total amount.
+
+Understood why MongoDB aggregation returns an array rather than a single object.
+
+6. Monthly analytics
+
+Implemented current-month and specific-month summaries.
+
+Added category-wise expense totals.
+
+Added invalid month/year validation.
+
+Handled months with no expenses.
+
+Implemented IST-aware date boundaries.
+
+Completed Backend expense functionality was tested successfully by December 8.
+
+Phase 3 — Authentication backend
+Completed November–December 2026
+
+7. Registration and email verification
+
+Implemented user registration.
+
+Added duplicate username/email checking.
+
+Implemented OTP generation.
+
+Hashed OTP using bcrypt.
+
+Stored OTP in MongoDB.
+
+Sent OTP through Nodemailer.
+
+Implemented OTP expiration and email verification.
+
+8. Login and JWT authentication
+
+Implemented login with password comparison using bcrypt.
+
+Generated access and refresh tokens.
+
+Prevented unverified users from logging in.
+
+Implemented tokenVerify middleware.
+
+Learned the difference between authentication and authorization.
+
+9. Refresh-token session management
+
+Created a Session model.
+
+Stored hashed refresh tokens.
+
+Stored user, IP address and user-agent information.
+
+Implemented refresh-token rotation.
+
+Used HTTP-only cookies for refresh tokens.
+
+Implemented logout and session revocation.
+
+Important concepts learned:
+
+Access token vs refresh token.
+
+JWT verification.
+
+HTTP-only cookies.
+
+Bearer authentication.
+
+Password hashing vs token hashing.
+
+Session revocation.
+
+OTP expiration.
+
+Phase 4 — Frontend foundation
+Completed December 2026
+
+10. Frontend project setup
+
+Started the frontend from scratch using:
+
+React + Vite
+
+React Router DOM
+
+Axios
+
+Context API
+
+SCSS
+
+Lucide React
+
+Established a modular architecture:
+
+src/
+├── app/
+│   ├── routes/
+│   ├── layout/
+│   └── Protected.jsx
+├── feature/
+│   ├── Auth/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── hooks/
+│   │   ├── services/
+│   │   └── pages/
+│   └── Expenses/
+├── shared/
+│   └── styles/
+├── App.jsx
+└── main.jsx
+11. Application layout and navigation
+
+Implemented AppLayout.
+
+Created Navbar.
+
+Created sliding navigation overlay.
+
+Added navigation links.
+
+Integrated logout with AuthContext.
+
+Implemented protected routes using React Router's Outlet.
+
+What we learned:
+
+Component composition.
+
+Nested routing.
+
+Context API.
+
+Custom hooks.
+
+Separation of UI, services and authentication logic.
+
+Conditional rendering based on authentication state.
+
+Phase 5 — Authentication frontend
+Completed December 16–19, 2026
+
+12. AuthContext integration
+
+Implemented:
+
+loginHandler
+
+registerHandler
+
+verifyOTPHandler
+
+logoutHandler
+
+restoreSession
+
+Managed shared states:
+
+user
+
+accessToken
+
+isAuthenticated
+
+isSubmitting
+
+isLoading
+
+isError
+
+13. Login UI
+
+Created Login page.
+
+Created LoginForm component.
+
+Integrated login API.
+
+Added controlled inputs.
+
+Added loading and error states.
+
+Implemented navigation to Dashboard after successful login.
+
+14. Registration UI
+
+Created Register page.
+
+Created RegisterForm component.
+
+Added username, email and password fields.
+
+Connected registration API.
+
+Implemented navigation to OTP verification with React Router state.
+
+15. OTP verification UI
+
+Created six separate OTP input boxes.
+
+Implemented automatic focus movement.
+
+Added Backspace and arrow-key navigation.
+
+Added paste support.
+
+Connected verifyOTPHandler.
+
+Redirected verified users to Login.
+
+16. Styling
+
+Created separate SCSS files for Login, Register and VerifyOTP.
+
+Maintained consistent typography, spacing, colors and layout.
+
+Created responsive layouts.
+
+Reused the animation and background components on Login and Register.
+
+Phase 6 — Integration bugs and debugging
+This phase was particularly useful because we encountered actual frontend-backend integration problems.
+
+Problem
+
+Root cause
+
+Resolution
+
+/auth/rotate returned 404
+
+Frontend URL didn't match backend mount path
+
+Corrected API prefix to /api/auth
+
+/rotate returned 500
+
+Missing refresh-token cookie was not being handled as an unauthenticated state
+
+Investigated cookie handling and error responses
+
+Error appeared on Register page
+
+restoreSession() put session errors into shared isError
+
+Separated session restoration errors from form errors
+
+/getMe returned Access token required
+
+Authorization header wasn't reaching middleware
+
+Inspected Network request headers
+
+Authorization header missing
+
+Used header instead of Axios's headers
+
+Corrected the property name
+
+Session restoration failed
+
+getMe received no Bearer token
+
+Fixed getUserService()
+
+The most important debugging lesson:
+
+We learned to inspect the actual HTTP request in Chrome DevTools rather than repeatedly changing backend code.
+
+For example, this:
+
+header: {
+    Authorization: `Bearer ${token}`
+}
+
+was incorrect.
+
+The correct Axios configuration is:
+
+headers: {
+    Authorization: `Bearer ${token}`
+}
+
+A small naming mistake prevented the entire session restoration process from working.
+
+Phase 7 — Current authentication status
+Working December 19, 2026
+
+Authentication checklist
+User registration
+
+OTP generation and email delivery
+
+OTP verification
+
+Login
+
+Access-token generation
+
+Refresh-token rotation
+
+Session restoration after browser refresh
+
+Logout and session revocation
+
+Authentication integration
+
+Functionally working
+One test remains to be explicitly confirmed: manually visiting /dashboard after logout and verifying that Protected redirects to Login.
+
+Technical concepts learned throughout the project
+Area
+
+Concepts
+
+Backend
+
+Express middleware, controllers, services, REST APIs
+
+Database
+
+Mongoose schemas, indexing, aggregation pipelines
+
+Authentication
+
+JWT, bcrypt, refresh rotation, sessions, OTP
+
+Security
+
+HTTP-only cookies, Bearer tokens, authorization
+
+Frontend
+
+React state, props, Context API, custom hooks
+
+Routing
+
+Nested routes, protected routes, navigation state
+
+API integration
+
+Axios, headers, cookies, request/response handling
+
+Styling
+
+SCSS, responsive layouts, component-specific classes
+
+Debugging
+
+Network tab, HTTP status codes, request headers, stack traces
+
+Where we stand now
+Backend + Authentication frontend
+Expense backend
+
+Completed
+Authentication backend
+
+Completed
+Authentication frontend
+
+Working
+Expense frontend
+
+Pending
+Dashboard analytics UI
+
+Pending
+Final testing and deployment
+
+Pending
+Next development milestone
+Phase 8 — Expense Dashboard and Frontend Integration
+
+Our next development work will be:
+
+Dashboard layout and summary cards.
+
+Fetching monthly expense summaries.
+
+Displaying total expenses and category breakdowns.
+
+Expense listing and filtering.
+
+Create, edit and delete expense UI.
+
+Analytics and charts.
+
+Responsive design and final integration testing.

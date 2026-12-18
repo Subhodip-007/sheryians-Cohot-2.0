@@ -4,6 +4,7 @@ import { authRouter } from "./routes/auth.routes.js";
 import cookieParser from "cookie-parser"
 import { handleError } from "./middleware/errorHandle.middleware.js";
 import { expenseRouter } from "./routes/expense.routes.js";
+import  cors  from "cors"
 export const app = express();
 app.use(cors({
     origin: "http://localhost:5173",
